@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipper Heat Lab</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: lab bench — tab strip on top, controls column left, live visual + result right */
+:root{
+  --bg:#fbf9f8; --panel:#ffffff; --ink:#2b2427; --muted:#6b6266; --line:#e7e0e2;
+  --maroon:#861f41; --orange:#e5751f; --cold:#2f80b7; --cold-soft:#dcebf6; --warm-soft:#fbe5d6;
+  --good:#2e8b57; --warn:#d99a17; --bad:#d6452f;
+  --f-display:"Archivo", system-ui, sans-serif; --f-body:"Inter", system-ui, sans-serif; --f-mono:"JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1b1719; --panel:#252022; --ink:#f2ecee; --muted:#b3a8ad; --line:#3a3236;
+  --maroon:#d9668f; --orange:#f29a55; --cold:#6cb2e3; --cold-soft:#1f3443; --warm-soft:#43301f;
+  --good:#5cc489; --warn:#f0c04a; --bad:#f07a63; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#1b1719; --panel:#252022; --ink:#f2ecee; --muted:#b3a8ad; --line:#3a3236;
+  --maroon:#d9668f; --orange:#f29a55; --cold:#6cb2e3; --cold-soft:#1f3443; --warm-soft:#43301f;
+  --good:#5cc489; --warn:#f0c04a; --bad:#f07a63; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(24px,3vw,34px);margin:0;color:var(--maroon);letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+nav a{flex:0 0 auto;text-decoration:none;color:var(--muted);font-family:var(--f-display);font-weight:700;font-size:15px;padding:10px 14px;border-radius:10px 10px 0 0;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--maroon);border-bottom-color:var(--orange);background:var(--panel)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.tab{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px}
+@media (max-width:860px){.tab{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.eq{font-family:var(--f-mono);font-size:22px;color:var(--maroon);text-align:center;padding:10px;border:2px solid var(--line);border-radius:10px;margin-bottom:14px}
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-bottom:14px}
+.ctl label{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14px}
+.ctl label .v{font-family:var(--f-mono);color:var(--orange);font-variant-numeric:tabular-nums}
+.sym{display:inline-grid;place-items:center;min-width:30px;height:24px;border-radius:6px;background:var(--maroon);color:#fff;font-family:var(--f-mono);font-size:13px;margin-right:6px}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--orange)}
+.hint{grid-column:1/-1;color:var(--muted);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.chips button{font:600 12px var(--f-body);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer}
+.chips button:hover{border-color:var(--orange)}
+select{font:inherit;width:100%;padding:7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.result{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:16px 18px;border-radius:14px;color:#fff;margin-top:14px;transition:background .3s}
+.result .big{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);line-height:1;font-variant-numeric:tabular-nums}
+.result .lbl{font-size:13px;opacity:.9}
+.result .verdict{font-weight:700;font-size:15px;flex:1 1 200px}
+.state-good{background:var(--good)} .state-warn{background:var(--warn);color:#2b2427} .state-bad{background:var(--bad)}
+.meter{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;border-radius:999px;transition:width .25s,background .3s}
+svg{width:100%;height:auto;display:block}
+.note{color:var(--muted);font-size:13px;margin-top:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:84px minmax(0,1fr) 66px 62px;align-items:center;gap:8px;font-size:13px}
+.bar .track{height:16px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;border-radius:6px;transition:width .25s}
+.barhead{font-size:12px;color:var(--muted);font-weight:600}
+.bar .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.breakdown{display:grid;gap:6px;font-size:14px}
+.breakdown div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+.breakdown span:last-child{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+h2{font-family:var(--f-display);font-size:19px;margin:0 0 4px;color:var(--ink)}
+p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Shipper Heat Lab</h1>
+    <span class="sub">SBIO 3224 · Lecture 2 · move the sliders and watch the heat change</span>
+  </header>
+  <nav aria-label="Topics">
+    <a href="#insulation">Insulation design</a>
+    <a href="#conduction">Conduction</a>
+    <a href="#convection">Convection</a>
+    <a href="#radiation">Radiation</a>
+    <a href="#holdtime">Hold-time calculator</a>
+  </nav>
+
+  <!-- INSULATION -->
+  <section id="v-insulation" class="tab" data-view>
+    <div class="panel">
+      <h2>Material vs thickness</h2>
+      <p class="lead">What matters is R = L / k. A weaker material can match a better one if the wall is thicker.</p>
+      <div class="eq">R = L / k</div>
+      <div class="ctl"><label for="ins-mat"><span><span class="sym">k</span>Material</span></label>
+        <select id="ins-mat">
+          <option value="0.006">VIP (k ≈ 0.006)</option>
+          <option value="0.024">PUR foam (k ≈ 0.024)</option>
+          <option value="0.035" selected>EPS foam (k ≈ 0.035)</option>
+          <option value="0.040">Fiber liner (k ≈ 0.040)</option>
+          <option value="0.065">Corrugated board (k ≈ 0.065)</option>
+        </select>
+      </div>
+      <div class="ctl"><label for="ins-L"><span><span class="sym">L</span>Wall thickness</span><span class="v" id="ins-L-v"></span></label>
+        <input type="range" id="ins-L" min="0.25" max="4" step="0.25" value="1.5"></div>
+      <div class="breakdown">
+        <div><span>R-value (SI)</span><span id="ins-R"></span></div>
+        <div><span>Heat through 1 m², ΔT = 22 °C</span><span id="ins-q"></span></div>
+        <div><span>Whole class box (A ≈ 0.28 m²)</span><span id="ins-Q"></span></div>
+      </div>
+      <p class="note">Values of k are typical room-temperature figures; check supplier data sheets.</p>
+    </div>
+    <div class="panel">
+      <h2 id="ins-h">Same heat leak, different thickness</h2>
+      <p class="lead" id="ins-lead"></p>
+      <div class="bar barhead"><span>Material</span><span></span><span class="num">Thickness</span><span class="num">vs yours</span></div>
+      <div class="bars" id="ins-bars"></div>
+      <div class="result" id="ins-res"><div><div class="big" id="ins-big"></div><div class="lbl">heat leak per m² of wall</div></div><div class="verdict" id="ins-verdict"></div></div>
+    </div>
+  </section>
+
+  <!-- CONDUCTION -->
+  <section id="v-conduction" class="tab" data-view hidden>
+    <div class="panel">
+      <h2>Conduction</h2>
+      <p class="lead">Heat moving through a solid wall, from warm to cold.</p>
+      <div class="eq">Q = k · A · ΔT / L</div>
+      <div class="ctl"><label for="c-k"><span><span class="sym">k</span>Conductivity</span><span class="v" id="c-k-v"></span></label>
+        <input type="range" id="c-k" min="0.005" max="0.08" step="0.001" value="0.035">
+        <div class="chips"><button data-set="c-k:0.006">VIP</button><button data-set="c-k:0.024">PUR</button><button data-set="c-k:0.035">EPS</button><button data-set="c-k:0.040">Fiber</button></div></div>
+      <div class="ctl"><label for="c-A"><span><span class="sym">A</span>Wall area</span><span class="v" id="c-A-v"></span></label>
+        <input type="range" id="c-A" min="0.05" max="1" step="0.01" value="0.28"><span class="hint">Your EPS box ≈ 0.28 m²</span></div>
+      <div class="ctl"><label for="c-dT"><span><span class="sym">ΔT</span>Outside − inside</span><span class="v" id="c-dT-v"></span></label>
+        <input type="range" id="c-dT" min="0" max="45" step="1" value="22"></div>
+      <div class="ctl"><label for="c-L"><span><span class="sym">L</span>Wall thickness</span><span class="v" id="c-L-v"></span></label>
+        <input type="range" id="c-L" min="0.25" max="4" step="0.25" value="1.5"></div>
+    </div>
+    <div class="panel">
+      <svg viewBox="0 0 600 300" role="img" aria-label="Heat moving through a wall"><g id="c-svg"></g></svg>
+      <div class="result" id="c-res"><div><div class="big" id="c-big"></div><div class="lbl">heat leaking in</div></div><div class="verdict" id="c-verdict"></div></div>
+      <div class="meter"><i id="c-meter"></i></div>
+    </div>
+  </section>
+
+  <!-- CONVECTION -->
+  <section id="v-convection" class="tab" data-view hidden>
+    <div class="panel">
+      <h2>Convection</h2>
+      <p class="lead">Moving air carries heat to the box surface. Faster air means a bigger h.</p>
+      <div class="eq">Q = h · A · ΔT</div>
+      <div class="ctl"><label for="v-h"><span><span class="sym">h</span>Air movement</span><span class="v" id="v-h-v"></span></label>
+        <input type="range" id="v-h" min="2" max="50" step="1" value="5">
+        <div class="chips"><button data-set="v-h:5">Still air</button><button data-set="v-h:12">Light breeze</button><button data-set="v-h:25">Windy</button><button data-set="v-h:45">Fan / truck draft</button></div></div>
+      <div class="ctl"><label for="v-A"><span><span class="sym">A</span>Surface area</span><span class="v" id="v-A-v"></span></label>
+        <input type="range" id="v-A" min="0.05" max="1" step="0.01" value="0.39"></div>
+      <div class="ctl"><label for="v-dT"><span><span class="sym">ΔT</span>Air − surface</span><span class="v" id="v-dT-v"></span></label>
+        <input type="range" id="v-dT" min="0" max="15" step="0.5" value="3"><span class="hint">The outer surface sits a few degrees below the air.</span></div>
+    </div>
+    <div class="panel">
+      <svg viewBox="0 0 600 300" role="img" aria-label="Air flowing past a box wall"><g id="v-svg"></g></svg>
+      <div class="result" id="v-res"><div><div class="big" id="v-big"></div><div class="lbl">heat delivered to the surface</div></div><div class="verdict" id="v-verdict"></div></div>
+      <div class="meter"><i id="v-meter"></i></div>
+    </div>
+  </section>
+
+  <!-- RADIATION -->
+  <section id="v-radiation" class="tab" data-view hidden>
+    <div class="panel">
+      <h2>Radiation</h2>
+      <p class="lead">Sunlight carries energy with no air needed. Dark surfaces absorb more.</p>
+      <div class="eq">Q ≈ α · G · A</div>
+      <div class="ctl"><label for="r-a"><span><span class="sym">α</span>Absorptivity</span><span class="v" id="r-a-v"></span></label>
+        <input type="range" id="r-a" min="0.05" max="0.95" step="0.05" value="0.8">
+        <div class="chips"><button data-set="r-a:0.1">Foil</button><button data-set="r-a:0.3">White</button><button data-set="r-a:0.8">Brown kraft</button><button data-set="r-a:0.95">Black</button></div></div>
+      <div class="ctl"><label for="r-G"><span><span class="sym">G</span>Sunlight</span><span class="v" id="r-G-v"></span></label>
+        <input type="range" id="r-G" min="0" max="1000" step="25" value="1000">
+        <div class="chips"><button data-set="r-G:0">Night</button><button data-set="r-G:100">Shade</button><button data-set="r-G:300">Cloudy</button><button data-set="r-G:1000">Full sun</button></div></div>
+      <div class="ctl"><label for="r-A"><span><span class="sym">A</span>Area facing the sun</span><span class="v" id="r-A-v"></span></label>
+        <input type="range" id="r-A" min="0.02" max="0.4" step="0.01" value="0.15"></div>
+    </div>
+    <div class="panel">
+      <svg viewBox="0 0 600 300" role="img" aria-label="Sunlight hitting a box top"><g id="r-svg"></g></svg>
+      <div class="result" id="r-res"><div><div class="big" id="r-big"></div><div class="lbl">heat absorbed from the sun</div></div><div class="verdict" id="r-verdict"></div></div>
+      <div class="meter"><i id="r-meter"></i></div>
+    </div>
+  </section>
+
+  <!-- HOLD TIME -->
+  <section id="v-holdtime" class="tab" data-view hidden>
+    <div class="panel">
+      <h2>Hold-time calculator</h2>
+      <p class="lead">Your build: frozen 8 oz gel packs, a 500 mL bottle, 1.5 in walls, a 22 °C room.</p>
+      <div class="chips" style="margin-bottom:12px"><button data-preset="eps">EPS box 11×9×10</button><button data-preset="fiber">Fiber box 10×10×10</button></div>
+      <div class="ctl"><label for="h-k"><span><span class="sym">k</span>Insulation</span></label>
+        <select id="h-k"><option value="0.035">EPS (0.035)</option><option value="0.040">Fiber (0.040)</option><option value="0.024">PUR (0.024)</option><option value="0.006">VIP (0.006)</option></select></div>
+      <div class="grid2">
+        <div class="ctl"><label for="h-Lx"><span>Length</span><span class="v" id="h-Lx-v"></span></label><input type="range" id="h-Lx" min="6" max="20" step="0.5" value="11"></div>
+        <div class="ctl"><label for="h-Wx"><span>Width</span><span class="v" id="h-Wx-v"></span></label><input type="range" id="h-Wx" min="6" max="20" step="0.5" value="9"></div>
+        <div class="ctl"><label for="h-Hx"><span>Height</span><span class="v" id="h-Hx-v"></span></label><input type="range" id="h-Hx" min="6" max="20" step="0.5" value="10"></div>
+        <div class="ctl"><label for="h-L"><span>Wall</span><span class="v" id="h-L-v"></span></label><input type="range" id="h-L" min="0.5" max="3" step="0.25" value="1.5"></div>
+        <div class="ctl"><label for="h-n"><span>Gel packs</span><span class="v" id="h-n-v"></span></label><input type="range" id="h-n" min="1" max="8" step="1" value="4"></div>
+        <div class="ctl"><label for="h-b"><span>Bottle</span><span class="v" id="h-b-v"></span></label><input type="range" id="h-b" min="0" max="1000" step="50" value="500"></div>
+      </div>
+      <div class="ctl"><label for="h-T"><span>Room temperature</span><span class="v" id="h-T-v"></span></label><input type="range" id="h-T" min="10" max="40" step="1" value="22"></div>
+    </div>
+    <div class="panel">
+      <h2>Predicted hold time</h2>
+      <div class="breakdown" id="h-break"></div>
+      <div class="result" id="h-res"><div><div class="big" id="h-big"></div><div class="lbl">until the packs are used up</div></div><div class="verdict" id="h-verdict"></div></div>
+      <div class="meter"><i id="h-meter"></i></div>
+      <p class="note">Simple model: conduction only, mid-wall area, packs melting at 0 °C (water-based gel, 334 kJ/kg), bottle cooled from room temperature to 5 °C. Real boxes leak more at seams and corners, so expect the measured time to be shorter.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const IN = 0.0254;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setState(el, s){ el.classList.remove('state-good','state-warn','state-bad'); el.classList.add('state-'+s); }
+function stateCol(s){ return css(s==='good'?'--good':s==='warn'?'--warn':'--bad'); }
+function meter(el, frac, s){ el.style.width = Math.max(2,Math.min(100,frac*100))+'%'; el.style.background = stateCol(s); }
+const fmt = (x,d=1) => x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ---------- routing ---------- */
+const views = ['insulation','conduction','convection','radiation','holdtime'];
+function route(){
+  const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'insulation';
+  views.forEach(n => { $('v-'+n).hidden = n !== v; });
+  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href')==='#'+v ? 'page' : 'false'));
+}
+addEventListener('hashchange', route); route();
+
+/* ---------- chips set slider values ---------- */
+document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
+  const [id,val] = b.dataset.set.split(':'); $(id).value = val; $(id).dispatchEvent(new Event('input'));
+}));
+
+/* ---------- insulation ---------- */
+const MATS = [['VIP',0.006],['PUR',0.024],['EPS',0.035],['Fiber',0.040],['Corrugated',0.065]];
+function ins(){
+  const k = +$('ins-mat').value, Lin = +$('ins-L').value, L = Lin*IN, R = L/k, q = 22/R;
+  $('ins-L-v').textContent = fmt(Lin,2)+' in';
+  $('ins-R').textContent = fmt(R,2)+' m²·K/W';
+  $('ins-q').textContent = fmt(q,1)+' W/m²';
+  $('ins-Q').textContent = fmt(q*0.278,1)+' W';
+  const myName = MATS.find(m=>Math.abs(m[1]-k)<1e-6)[0];
+  $('ins-lead').textContent = `To leak the same ${fmt(q,1)} W/m² as ${fmt(Lin,2)} in of ${myName}, each material needs this thickness:`;
+  const maxIn = Math.max(...MATS.map(m=>R*m[1]/IN));
+  $('ins-bars').innerHTML = MATS.map(([n,km]) => {
+    const t = R*km/IN, w = t/maxIn*100, mine = Math.abs(km-k)<1e-6;
+    const ratio = km/k;
+    return `<div class="bar"><span style="font-weight:${mine?700:500}">${n}</span><div class="track"><div class="fill" style="width:${w}%;background:${mine?css('--orange'):css('--maroon')}"></div></div><span class="num">${fmt(t,2)} in</span><span class="num" style="color:${ratio>1.001?css('--bad'):ratio<0.999?css('--good'):css('--muted')}">${mine?'yours':'×'+fmt(ratio,2)}</span></div>`;
+  }).join('');
+  const s = q<=20.5?'good':q<=32?'warn':'bad';
+  $('ins-big').textContent = fmt(q,1)+' W/m²';
+  $('ins-verdict').textContent = s==='good'?'As good as or better than 1.5 in of EPS':s==='warn'?'Weaker than 1.5 in of EPS: add thickness or a better material':'Leaky wall: hold time will be short';
+  setState($('ins-res'), s);
+}
+['ins-mat','ins-L'].forEach(i=>$(i).addEventListener('input',ins)); ins();
+
+/* ---------- particle helper ---------- */
+function particles(g, n){ g.innerHTML=''; const arr=[]; for(let i=0;i<n;i++){ const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('r',6); g.appendChild(c); arr.push({el:c,p:Math.random(),y:0}); } return arr; }
+
+/* ---------- conduction ---------- */
+const cs = {};
+function cond(){
+  const k=+$('c-k').value, A=+$('c-A').value, dT=+$('c-dT').value, Lin=+$('c-L').value, L=Lin*IN;
+  $('c-k-v').textContent=fmt(k,3)+' W/m·K'; $('c-A-v').textContent=fmt(A,2)+' m²'; $('c-dT-v').textContent=dT+' °C'; $('c-L-v').textContent=fmt(Lin,2)+' in';
+  const Q = k*A*dT/L; cs.Q=Q;
+  const s = Q<=6?'good':Q<=12?'warn':'bad';
+  $('c-big').textContent = fmt(Q,1)+' W';
+  const packH = Q>0 ? 75.8e3/Q/3600 : Infinity;
+  $('c-verdict').textContent = (s==='good'?'Low leak. ':s==='warn'?'Moderate leak. ':'High leak. ') + (isFinite(packH)?`One frozen 8 oz pack lasts about ${fmt(packH,1)} h at this rate.`:'No heat flows when ΔT = 0.');
+  setState($('c-res'), s); meter($('c-meter'), Q/25, s);
+  // draw wall
+  const wallW = 30 + Lin*50, x0 = 300 - wallW/2;
+  cs.x0=x0; cs.wallW=wallW;
+  $('c-svg').innerHTML = `
+    <rect x="0" y="20" width="${x0}" height="250" fill="${css('--warm-soft')}"/>
+    <rect x="${x0+wallW}" y="20" width="${600-x0-wallW}" height="250" fill="${css('--cold-soft')}"/>
+    <rect x="${x0}" y="20" width="${wallW}" height="250" fill="${css('--line')}" stroke="${css('--muted')}" stroke-width="1"/>
+    <text x="14" y="46" fill="${css('--bad')}" font-family="Archivo" font-weight="700" font-size="18">Outside</text>
+    <text x="${x0+wallW+12}" y="46" fill="${css('--cold')}" font-family="Archivo" font-weight="700" font-size="18">Inside</text>
+    <text x="300" y="292" text-anchor="middle" fill="${css('--muted')}" font-size="14">L = ${fmt(Lin,2)} in · k = ${fmt(k,3)}</text>
+    <g id="c-dots"></g>`;
+  cs.parts = particles($('c-dots'), Math.round(4 + Math.min(Q,30)*1.2));
+  cs.parts.forEach((p,i)=>{ p.y = 60 + (i*37)%200; p.el.setAttribute('fill', css('--bad')); });
+}
+['c-k','c-A','c-dT','c-L'].forEach(i=>$(i).addEventListener('input',cond)); cond();
+
+/* ---------- convection ---------- */
+const vs = {};
+function conv(){
+  const h=+$('v-h').value, A=+$('v-A').value, dT=+$('v-dT').value;
+  $('v-h-v').textContent=h+' W/m²·K'; $('v-A-v').textContent=fmt(A,2)+' m²'; $('v-dT-v').textContent=fmt(dT,1)+' °C';
+  const Q=h*A*dT; vs.h=h;
+  const s = Q<=8?'good':Q<=25?'warn':'bad';
+  $('v-big').textContent=fmt(Q,1)+' W';
+  $('v-verdict').textContent = h<=6?'Still air: a thin warm layer clings to the box and slows heat.':h<=20?'Breeze: air keeps replacing the layer next to the box.':'Strong airflow: warm air is pushed onto the box nonstop. Keep shippers out of the wind.';
+  setState($('v-res'), s); meter($('v-meter'), Q/40, s);
+  $('v-svg').innerHTML = `
+    <rect x="0" y="20" width="600" height="250" fill="${css('--warm-soft')}"/>
+    <rect x="430" y="40" width="120" height="210" fill="#c9a27e" stroke="${css('--muted')}"/>
+    <text x="490" y="150" text-anchor="middle" fill="#fff" font-family="Archivo" font-weight="700" font-size="16">Box</text>
+    <text x="14" y="46" fill="${css('--cold')}" font-family="Archivo" font-weight="700" font-size="18">Air speed → h = ${h}</text>
+    <g id="v-dots"></g>`;
+  vs.parts = particles($('v-dots'), Math.round(4 + h*0.5));
+  vs.parts.forEach((p,i)=>{ p.y = 70 + (i*29)%170; p.el.setAttribute('fill', css('--cold')); p.el.setAttribute('r',5); });
+}
+['v-h','v-A','v-dT'].forEach(i=>$(i).addEventListener('input',conv)); conv();
+
+/* ---------- radiation ---------- */
+const rs = {};
+function rad(){
+  const a=+$('r-a').value, G=+$('r-G').value, A=+$('r-A').value;
+  $('r-a-v').textContent=fmt(a,2); $('r-G-v').textContent=G+' W/m²'; $('r-A-v').textContent=fmt(A,2)+' m²';
+  const Q=a*G*A; rs.a=a; rs.G=G;
+  const s = Q<=15?'good':Q<=50?'warn':'bad';
+  $('r-big').textContent=fmt(Q,0)+' W';
+  $('r-verdict').textContent = G===0?'No sun, no radiant heat gain.':`${Math.round(a*100)}% of the sunlight is absorbed, ${Math.round((1-a)*100)}% reflected.` + (s==='bad'?' That is far more than conduction through the walls: shade it.':'');
+  setState($('r-res'), s); meter($('r-meter'), Q/150, s);
+  const shade = Math.round(255 - a*200);
+  const top = `rgb(${Math.min(255,shade+20)},${Math.min(255,shade)},${Math.min(255,shade-25)})`;
+  $('r-svg').innerHTML = `
+    <rect x="0" y="0" width="600" height="300" fill="${css('--cold-soft')}"/>
+    <circle cx="80" cy="60" r="${18+G/60}" fill="${css('--orange')}" opacity="${0.25+G/1400}"/>
+    <rect x="200" y="170" width="260" height="110" fill="#c9a27e" stroke="${css('--muted')}"/>
+    <rect x="200" y="160" width="260" height="14" fill="${top}" stroke="${css('--muted')}"/>
+    <text x="330" y="235" text-anchor="middle" fill="#fff" font-family="Archivo" font-weight="700" font-size="16">Box top α = ${fmt(a,2)}</text>
+    <g id="r-dots"></g>`;
+  rs.parts = particles($('r-dots'), Math.round(G/50));
+  rs.parts.forEach((p,i)=>{ p.x = 220 + (i*53)%220; p.refl = Math.random() > a; p.el.setAttribute('r',5); p.el.setAttribute('fill', css('--warn')); });
+}
+['r-a','r-G','r-A'].forEach(i=>$(i).addEventListener('input',rad)); rad();
+
+/* ---------- hold time ---------- */
+function hold(){
+  const k=+$('h-k').value, Lx=+$('h-Lx').value, Wx=+$('h-Wx').value, Hx=+$('h-Hx').value, Lw=+$('h-L').value, n=+$('h-n').value, b=+$('h-b').value, T=+$('h-T').value;
+  ['Lx','Wx','Hx'].forEach(d=>$('h-'+d+'-v').textContent=fmt(+$('h-'+d).value,1)+' in');
+  $('h-L-v').textContent=fmt(Lw,2)+' in'; $('h-n-v').textContent=n+' × 8 oz'; $('h-b-v').textContent=b+' mL'; $('h-T-v').textContent=T+' °C';
+  const m1=Lx-Lw, m2=Wx-Lw, m3=Hx-Lw;
+  const inner = (Lx-2*Lw)>0 && (Wx-2*Lw)>0 && (Hx-2*Lw)>0;
+  const A = 2*(m1*m2+m1*m3+m2*m3)*IN*IN;
+  const E = n*0.227*334, Ep = (b/1000)*4.18*Math.max(0,T-5), net = E-Ep;
+  const Q = k*A*T/(Lw*IN);
+  const t = net>0 && Q>0 ? net*1000/Q/3600 : 0;
+  $('h-break').innerHTML = [
+    ['Mid-wall area A', fmt(A,3)+' m²'],
+    ['Cold stored in packs E', fmt(E,0)+' kJ'],
+    ['Cooling the bottle E_p', '− '+fmt(Ep,0)+' kJ'],
+    ['Heat leak Q = k·A·ΔT/L', fmt(Q,1)+' W'],
+  ].map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+  const s = !inner ? 'bad' : t>=12?'good':t>=6?'warn':'bad';
+  $('h-big').textContent = inner ? '≈ '+fmt(t,1)+' h' : '—';
+  $('h-verdict').textContent = !inner ? 'Walls are thicker than the box: make the box bigger or the wall thinner.' : net<=0 ? 'Not enough packs to even cool the bottle.' : s==='good'?'Holds through a long day.':s==='warn'?'Holds for part of a day.':'Runs out fast: add packs or insulation.';
+  setState($('h-res'), s); meter($('h-meter'), t/30, s);
+}
+['h-k','h-Lx','h-Wx','h-Hx','h-L','h-n','h-b','h-T'].forEach(i=>$(i).addEventListener('input',hold));
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  const p = b.dataset.preset==='eps' ? {k:'0.035',Lx:11,Wx:9,Hx:10} : {k:'0.040',Lx:10,Wx:10,Hx:10};
+  $('h-k').value=p.k; $('h-Lx').value=p.Lx; $('h-Wx').value=p.Wx; $('h-Hx').value=p.Hx; $('h-L').value=1.5; $('h-n').value=4; $('h-b').value=500; $('h-T').value=22; hold();
+}));
+hold();
+
+/* ---------- animation loop ---------- */
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05,(now-last)/1000); last = now;
+  if(!$('v-conduction').hidden && cs.parts){
+    const sp = 0.15 + Math.min(cs.Q,30)/30*0.9;
+    cs.parts.forEach(p=>{ p.p=(p.p+dt*sp)%1; const x = 20 + p.p*560; p.el.setAttribute('cx',x); p.el.setAttribute('cy',p.y);
+      const inWall = x>cs.x0 && x<cs.x0+cs.wallW; p.el.setAttribute('opacity', inWall?0.55:1); });
+  }
+  if(!$('v-convection').hidden && vs.parts){
+    const sp = 0.1 + vs.h/50*1.4;
+    vs.parts.forEach(p=>{ p.p=(p.p+dt*sp)%1; p.el.setAttribute('cx', 10 + p.p*410); p.el.setAttribute('cy', p.y + Math.sin(p.p*12+p.y)*4); });
+  }
+  if(!$('v-radiation').hidden && rs.parts){
+    rs.parts.forEach(p=>{ p.p=(p.p+dt*0.7)%1; let y;
+      if(p.refl && p.p>0.6){ y = 160 - (p.p-0.6)*300; } else { y = 20 + Math.min(p.p,0.6)/0.6*140; }
+      p.el.setAttribute('cx', p.x); p.el.setAttribute('cy', y);
+      p.el.setAttribute('opacity', (!p.refl && p.p>0.6) ? 0 : 1); });
+  }
+  requestAnimationFrame(tick);
+}
+if(!reduce) requestAnimationFrame(tick);
+else { [cs,vs].forEach(o=>o.parts&&o.parts.forEach((p,i)=>{p.el.setAttribute('cx',60+i*25);p.el.setAttribute('cy',p.y)})); }
+addEventListener('change',()=>{});
+</script>
+
+</body>
+</html>
