@@ -1,4 +1,4 @@
-# Cold Chain Lab VT: Shipper Heat Lab
+# Cold Chain Lab VT
 
 Interactive heat-transfer sliders for SBIO 3224 Packaging Distribution Systems (Virginia Tech), Lecture 2.
 
