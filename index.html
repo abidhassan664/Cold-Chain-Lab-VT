@@ -119,14 +119,9 @@ p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
 .legend i{width:14px;height:10px;border-radius:3px;display:inline-block}
 .mk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--maroon);color:#fff;font-size:11px}
 .mk.o{background:var(--orange)}
-.live{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent);border-radius:999px;padding:6px 12px;margin-bottom:12px;width:fit-content}
-.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--good);animation:blink 1.6s infinite}
-.live.wait{color:var(--muted);background:var(--bg)}.live.wait::before{background:var(--muted)}
-@keyframes blink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
-.pubbox{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--warm-soft);font-size:14px}
-.pubbox ol{margin:6px 0 0;padding-left:20px}
-.pubbox a{color:var(--maroon);font-weight:700}
+
+.each{margin-top:18px}
+.each h2 i{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:8px}
 .d-edit{display:grid;gap:10px;margin-bottom:14px}
 .d-edit label{display:grid;gap:4px;font-weight:600;font-size:13px}
 </style>
@@ -274,7 +269,6 @@ p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
   <!-- LOGGER DATA -->
   <section id="v-data" class="tab tab-full" data-view hidden>
     <div class="panel">
-      <div id="d-live" class="live" hidden></div>
       <h2>Logger data: did the box stay cold?</h2>
       <p class="lead">Drop the logger Excel files here (one file per box, exactly as exported). Each file becomes a tab with its graph and hold time. Files stay on your computer; nothing is uploaded.</p>
       <label id="d-drop" class="drop">
@@ -287,15 +281,8 @@ p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
         <span class="d-sp"></span>
         <button id="d-example" class="d-btn ghost" type="button">Load class example (fiber box)</button>
         <button id="d-clear" class="d-btn ghost" type="button" hidden>Clear all</button>
-        <button id="d-pub" class="d-btn" type="button" hidden>Publish for class</button>
       </div>
       <p id="d-msg" class="note" role="status"></p>
-      <div id="d-pubmsg" class="pubbox" hidden>
-        <strong>class-data.json saved to your Downloads.</strong> To show it on everyone's phone:
-        <ol><li>Open <a href="https://github.com/abidhassan664/Cold-Chain-Lab-VT/upload/main" target="_blank" rel="noopener">the GitHub upload page</a> (signed in).</li>
-        <li>Drag <b>class-data.json</b> onto it, then click <b>Commit changes</b>.</li>
-        <li>Phones update by themselves in about 1 minute. Nobody gets your Excel files.</li></ol>
-      </div>
     </div>
 
     <div id="d-out" hidden>
@@ -309,6 +296,7 @@ p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
           <div class="panel"><h2>Predicted vs actual</h2><svg id="d-bars" viewBox="0 0 420 420" role="img" aria-label="Predicted and actual hours for each box"></svg>
             <div class="legend"><span><i style="background:var(--line)"></i>Predicted</span><span><i style="background:var(--maroon)"></i>Actual</span></div></div>
         </div>
+        <div id="d-each"></div>
       </div>
 
       <!-- one box -->
@@ -542,7 +530,7 @@ function parseWorkbook(wb, fname){
     const d = toDate(rows[i][dc]); let T = rows[i][tc];
     if(typeof T==='string') T = parseFloat(T);
     if(!d || typeof T!=='number' || isNaN(T)) continue;
-    pts.push({t:d.getTime(), T: fahr ? (T-32)*5/9 : T});
+    pts.push({t:Math.round(d.getTime()/1000)*1000, T: fahr ? (T-32)*5/9 : T});
   }
   if(pts.length<3) throw new Error('not enough readings');
   pts.sort((a,b)=>a.t-b.t);
@@ -561,37 +549,7 @@ function addBox(name, pts, o={}){
   boxes.push({id:Math.random().toString(36).slice(2), name, type, color, pts, start: o.start ?? pts[0].t,
               pred: o.pred !== undefined ? o.pred : type==='EPS' ? 13 : type==='Fiber' ? 12 : null, shared: !!o.shared});
 }
-/* ---------- publish + live sync ---------- */
-function publish(){
-  const data = {updated: new Date().toISOString(), upper:+$('d-up').value, lower:+$('d-lo').value,
-    boxes: boxes.map(b=>({name:b.name, type:b.type, pred:b.pred, start:b.start, t0:b.pts[0].t,
-      m: b.pts.map(x=>Math.round((x.t-b.pts[0].t)/6e4)), T: b.pts.map(x=>Math.round(x.T*100)/100)}))};
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
-  a.download = 'class-data.json'; document.body.appendChild(a); a.click(); a.remove();
-  $('d-pubmsg').hidden = false;
-}
-$('d-pub').addEventListener('click', publish);
-let lastUpd = null;
-function applyClass(d){
-  const names = new Set(d.boxes.map(b=>b.name));
-  boxes = boxes.filter(b=>!b.shared && !names.has(b.name));
-  if(isFinite(d.upper)) $('d-up').value = d.upper; if(isFinite(d.lower)) $('d-lo').value = d.lower;
-  d.boxes.forEach(b=>addBox(b.name, b.m.map((m,i)=>({t:b.t0+m*6e4, T:b.T[i]})), {type:b.type, pred:b.pred, start:b.start, shared:true}));
-  render();
-}
-async function poll(){
-  try{
-    const r = await fetch('class-data.json?v='+Date.now(), {cache:'no-store'});
-    if(!r.ok) return;
-    const d = await r.json(); const L = $('d-live'); L.hidden = false;
-    if(!d.updated || !d.boxes || !d.boxes.length){ L.className='live wait'; L.textContent='Waiting for class data · this page updates by itself'; if(lastUpd){ lastUpd=null; boxes=boxes.filter(b=>!b.shared); render(); } return; }
-    L.className='live'; L.textContent = 'Live class data · updated '+new Date(d.updated).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-    if(d.updated === lastUpd) return;
-    lastUpd = d.updated; applyClass(d);
-  }catch(e){}
-}
-poll(); setInterval(poll, 20000);
+
 async function readFiles(files){
   const msgs = [];
   for(const f of files){
@@ -722,13 +680,7 @@ function cards(){
 }
 const pad = n=>String(n).padStart(2,'0');
 const toLocal = t=>{ const d=new Date(t); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-function one(b){
-  const a = analyse(b);
-  $('o-title').textContent = b.name+': bottle temperature';
-  if(document.activeElement!==$('o-name')) $('o-name').value = b.name;
-  if(document.activeElement!==$('o-pred')) $('o-pred').value = b.pred ?? '';
-  if(document.activeElement!==$('o-start')) $('o-start').value = toLocal(b.start);
-  chart($('o-chart'), $('o-tip'), [b], true);
+function statsHTML(b, a){
   const fmtT = h => h==null ? '–' : new Date(b.start+h*36e5).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const rows = [
     ['Readings', b.pts.length.toLocaleString()],
@@ -741,8 +693,24 @@ function one(b){
     ['Difference', a.diff==null?'–':(a.diff>=0?'+':'')+Math.round(a.diff*100)+'%'],
     ['Lowest / highest', a.min==null?'–':`${f1(a.min)} / ${f1(a.max)} °C`],
   ];
-  $('o-stats').innerHTML = rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('') +
+  return rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('') +
     `<span class="pill" style="background:${css(STATE[a.state])}">${a.status}</span>`;
+}
+function each(){
+  $('d-each').innerHTML = boxes.map(b=>`<div class="d-grid each"><div class="panel"><h2><i style="background:${b.color}"></i>${b.name}: bottle temperature</h2>
+    <div class="chartwrap"><svg id="e-${b.id}" viewBox="0 0 900 420" role="img" aria-label="${b.name} temperature"></svg><div class="tip" id="et-${b.id}" hidden></div></div>
+    <div class="legend"><span><i style="background:var(--cold-soft)"></i>2–8 °C range</span><span><b class="mk">1</b>Into range</span><span><b class="mk o">2</b>Out of range</span></div></div>
+    <div class="panel"><h2>Analysis</h2><div class="breakdown">${statsHTML(b, analyse(b))}</div></div></div>`).join('');
+  boxes.forEach(b=>chart($('e-'+b.id), $('et-'+b.id), [b], true));
+}
+function one(b){
+  const a = analyse(b);
+  $('o-title').textContent = b.name+': bottle temperature';
+  if(document.activeElement!==$('o-name')) $('o-name').value = b.name;
+  if(document.activeElement!==$('o-pred')) $('o-pred').value = b.pred ?? '';
+  if(document.activeElement!==$('o-start')) $('o-start').value = toLocal(b.start);
+  chart($('o-chart'), $('o-tip'), [b], true);
+  $('o-stats').innerHTML = statsHTML(b, a);
 }
 function cur(){ return boxes.find(b=>b.id===view); }
 $('o-name').addEventListener('input', e=>{ const b=cur(); if(b){ b.name=e.target.value||'Box'; render(); } });
@@ -751,14 +719,14 @@ $('o-start').addEventListener('change', e=>{ const b=cur(); if(b){ const t=new D
 $('o-remove').addEventListener('click', ()=>{ boxes = boxes.filter(b=>b.id!==view); view='all'; render(); });
 
 function render(){
-  $('d-out').hidden = !boxes.length; $('d-clear').hidden = !boxes.length; $('d-pub').hidden = !boxes.length;
+  $('d-out').hidden = !boxes.length; $('d-clear').hidden = !boxes.length;
   if(!boxes.length) return;
   if(view!=='all' && !cur()) view='all';
   $('d-tabs').innerHTML = `<button role="tab" data-v="all" aria-selected="${view==='all'}">All boxes</button>` +
     boxes.map(b=>`<button role="tab" data-v="${b.id}" aria-selected="${view===b.id}"><i style="background:${b.color}"></i>${b.name}</button>`).join('');
   document.querySelectorAll('#d-tabs button').forEach(t=>t.onclick=()=>{ view=t.dataset.v; render(); });
   $('d-all').hidden = view!=='all'; $('d-one').hidden = view==='all';
-  if(view==='all'){ cards(); chart($('d-chart'), $('d-tip'), boxes, false); bars(); }
+  if(view==='all'){ cards(); chart($('d-chart'), $('d-tip'), boxes, false); bars(); each(); }
   else one(cur());
 }
 })();
