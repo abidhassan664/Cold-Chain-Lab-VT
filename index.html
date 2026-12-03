@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Interactive sliders for insulation design, conduction, convection, radiation and passive shipper hold time. Built for SBIO 3224 at Virginia Tech.">
+<meta name="description" content="Interactive sliders for insulation design, conduction, convection, radiation and passive shipper hold time, plus a logger data reader. Built for SBIO 3224 at Virginia Tech.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://abidhassan664.github.io/Cold-Chain-Lab-VT/">
 <meta property="og:title" content="Cold Chain Lab">
@@ -80,12 +80,53 @@ svg{width:100%;height:auto;display:block}
 .breakdown span:last-child{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 h2{font-family:var(--f-display);font-size:19px;margin:0 0 4px;color:var(--ink)}
 p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
+.tab-full{grid-template-columns:1fr!important}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:var(--bg);transition:border-color .2s,background .2s}
+.drop strong{font-family:var(--f-display);font-size:18px;color:var(--maroon)}
+.drop span{color:var(--muted);font-size:13px}
+.drop:hover,.drop.over{border-color:var(--orange);background:var(--warm-soft)}
+.d-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px}
+.d-sp{flex:1}
+.d-set{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.d-set input,.d-edit input{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.d-set input{width:70px}
+.d-btn{font:600 13px var(--f-body);border-radius:999px;padding:8px 14px;cursor:pointer;border:1px solid var(--maroon);background:var(--maroon);color:#fff}
+.d-btn.ghost{background:transparent;color:var(--maroon)}
+.d-btn:hover{border-color:var(--orange)}
+.d-tabs{display:flex;gap:6px;overflow-x:auto;margin:20px 0 14px;border-bottom:1px solid var(--line)}
+.d-tabs button{flex:0 0 auto;font:700 14px var(--f-display);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:8px}
+.d-tabs button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.d-tabs button[aria-selected="true"]{color:var(--maroon);border-bottom-color:var(--orange);background:var(--panel)}
+.d-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.card .hd{color:#fff;font:700 16px var(--f-display);padding:9px 14px}
+.card .bd{padding:12px 14px 14px}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font:800 44px/1.05 var(--f-display);color:var(--maroon);font-variant-numeric:tabular-nums}
+.card .v small{font-size:20px;font-weight:700;margin-left:3px}
+.card .row{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;color:var(--muted)}
+.card .row b{font-family:var(--f-mono);color:var(--ink)}
+.pill{font-family:var(--f-body)!important;display:inline-block;margin-top:10px;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;color:#fff}
+.d-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.d-grid{grid-template-columns:1fr}}
+.chartwrap{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%)}
+.tip div{display:flex;align-items:center;gap:6px}
+.tip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:10px;border-radius:3px;display:inline-block}
+.mk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--maroon);color:#fff;font-size:11px}
+.mk.o{background:var(--orange)}
+.d-edit{display:grid;gap:10px;margin-bottom:14px}
+.d-edit label{display:grid;gap:4px;font-weight:600;font-size:13px}
 </style>
 
 <div class="wrap">
   <header>
     <h1>Cold Chain Lab</h1>
-    <span class="sub">SBIO 3224 · Lecture 2 · move the sliders and watch the heat change</span>
+    <span class="sub">SBIO 3224 · move the sliders, then read real logger data</span>
   </header>
   <nav aria-label="Topics">
     <a href="#insulation">Insulation design</a>
@@ -93,6 +134,7 @@ p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
     <a href="#convection">Convection</a>
     <a href="#radiation">Radiation</a>
     <a href="#holdtime">Hold-time calculator</a>
+    <a href="#data">Logger data</a>
   </nav>
 
   <!-- INSULATION -->
@@ -220,6 +262,57 @@ p.lead{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:65ch}
       <p class="note">Simple model: conduction only, mid-wall area, packs melting at 0 °C (water-based gel, 334 kJ/kg), bottle cooled from room temperature to 5 °C. Real boxes leak more at seams and corners, so expect the measured time to be shorter.</p>
     </div>
   </section>
+
+  <!-- LOGGER DATA -->
+  <section id="v-data" class="tab tab-full" data-view hidden>
+    <div class="panel">
+      <h2>Logger data: did the box stay cold?</h2>
+      <p class="lead">Drop the logger Excel files here (one file per box, exactly as exported). Each file becomes a tab with its graph and hold time. Files stay on your computer; nothing is uploaded.</p>
+      <label id="d-drop" class="drop">
+        <input id="d-file" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
+        <strong>Drop logger files here</strong><span>or click to choose · .xlsx or .csv</span>
+      </label>
+      <div class="d-bar">
+        <label class="d-set">Upper limit <input id="d-up" type="number" value="8" step="0.5"> °C</label>
+        <label class="d-set">Lower limit <input id="d-lo" type="number" value="2" step="0.5"> °C</label>
+        <span class="d-sp"></span>
+        <button id="d-example" class="d-btn ghost" type="button">Load class example (fiber box)</button>
+        <button id="d-clear" class="d-btn ghost" type="button" hidden>Clear all</button>
+      </div>
+      <p id="d-msg" class="note" role="status"></p>
+    </div>
+
+    <div id="d-out" hidden>
+      <div class="d-tabs" role="tablist" id="d-tabs"></div>
+
+      <!-- all boxes -->
+      <div id="d-all">
+        <div class="d-cards" id="d-cards"></div>
+        <div class="d-grid">
+          <div class="panel"><h2>Bottle temperature in every box</h2><div class="chartwrap"><svg id="d-chart" viewBox="0 0 900 420" role="img" aria-label="Temperature of every box over time"></svg><div class="tip" id="d-tip" hidden></div></div></div>
+          <div class="panel"><h2>Predicted vs actual</h2><svg id="d-bars" viewBox="0 0 420 420" role="img" aria-label="Predicted and actual hours for each box"></svg>
+            <div class="legend"><span><i style="background:var(--line)"></i>Predicted</span><span><i style="background:var(--maroon)"></i>Actual</span></div></div>
+        </div>
+      </div>
+
+      <!-- one box -->
+      <div id="d-one" hidden>
+        <div class="d-grid">
+          <div class="panel"><h2 id="o-title"></h2><div class="chartwrap"><svg id="o-chart" viewBox="0 0 900 420" role="img" aria-label="Temperature of this box over time"></svg><div class="tip" id="o-tip" hidden></div></div>
+            <div class="legend"><span><i style="background:var(--cold-soft)"></i>2–8 °C range</span><span><b class="mk">1</b>Into range</span><span><b class="mk o">2</b>Out of range</span></div></div>
+          <div class="panel">
+            <div class="d-edit">
+              <label>Box name <input id="o-name" type="text"></label>
+              <label>Predicted hold time (h) <input id="o-pred" type="number" step="0.5" min="0"></label>
+              <label>Pack-out time (clock starts here) <input id="o-start" type="datetime-local" step="60"></label>
+            </div>
+            <div class="breakdown" id="o-stats"></div>
+            <button id="o-remove" class="d-btn ghost" type="button" style="margin-top:14px">Remove this box</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -233,7 +326,7 @@ function meter(el, frac, s){ el.style.width = Math.max(2,Math.min(100,frac*100))
 const fmt = (x,d=1) => x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 
 /* ---------- routing ---------- */
-const views = ['insulation','conduction','convection','radiation','holdtime'];
+const views = ['insulation','conduction','convection','radiation','holdtime','data'];
 function route(){
   const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'insulation';
   views.forEach(n => { $('v-'+n).hidden = n !== v; });
@@ -397,6 +490,231 @@ function tick(now){
 if(!reduce) requestAnimationFrame(tick);
 else { [cs,vs].forEach(o=>o.parts&&o.parts.forEach((p,i)=>{p.el.setAttribute('cx',60+i*25);p.el.setAttribute('cy',p.y)})); }
 addEventListener('change',()=>{});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ================= Logger data tab ================= */
+(function(){
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const f1 = x => (Math.round(x*10)/10).toFixed(1);
+const PAL = {EPS:['#2f80b7','#7fb3d9','#1f5f8b'], Fiber:['#a07a55','#c9a27a','#7a5a3a'], Other:['#861f41','#e5751f','#2e8b57','#6b6266']};
+const EXAMPLE = {name:'Fiber box', start:'2026-12-02T10:00:00', step:60, temps:[20.5,20.59,20.63,20.68,20.68,20.72,20.76,20.8,20.8,20.8,20.85,20.85,20.89,20.85,20.89,20.93,20.89,20.93,20.93,20.98,20.98,20.98,20.98,20.98,20.98,20.98,20.98,20.98,21.02,20.93,20.93,20.93,20.89,20.85,20.89,20.89,20.89,20.93,20.89,20.89,20.89,20.93,20.93,20.89,20.93,20.89,20.98,20.93,21.32,20.63,19.82,18.96,18.14,17.33,16.6,15.96,15.27,14.71,14.07,13.55,13.04,12.57,12.1,11.54,10.89,10.29,9.69,9.26,8.96,8.71,8.49,8.32,8.19,7.98,7.85,7.72,7.59,7.46,7.33,7.16,7.16,7.08,7.03,6.95,6.9,6.82,6.82,6.73,6.73,6.73,6.65,6.65,6.65,6.56,6.6,6.56,6.56,6.56,6.52,6.56,6.56,6.65,6.56,6.56,6.6,6.6,6.65,6.65,6.65,6.65,6.69,6.69,6.73,6.73,6.78,6.78,6.78,6.82,6.82,6.86,6.9,6.9,6.9,6.95,6.95,6.99,7.08,7.03,7.03,7.08,7.03,7.12,7.16,7.12,7.16,7.2,7.2,7.25,7.29,7.29,7.29,7.38,7.33,7.33,7.38,7.46,7.46,7.42,7.42,7.46,7.5,7.46,7.5,7.5,7.5,7.59,7.55,7.59,7.55,7.55,7.59,7.59,7.59,7.63,7.63,7.63,7.63,7.63,7.68,7.72,7.68,7.72,7.72,7.72,7.72,7.72,7.68,7.76,7.72,7.72,7.76,7.76,7.72,7.81,7.72,7.76,7.76,7.72,7.76,7.81,7.76,7.81,7.76,7.81,7.76,7.81,7.81,7.81,7.81,7.76,7.81,7.85,7.81,7.85,7.81,7.81,7.81,7.81,7.85,7.85,7.81,7.85,7.85,7.85,7.85,7.85,7.81,7.81,7.85,7.85,7.85,7.89,7.81,7.89,7.85,7.89,7.85,7.85,7.85,7.85,7.85,7.85,7.89,7.89,7.85,7.85,7.85,7.89,7.85,7.89,7.89,7.89,7.85,7.89,7.89,7.89,7.89,7.89,7.93,7.85,7.89,7.89,7.93,7.89,7.93,7.89,7.93,7.89,7.89,7.93,7.89,7.85,7.89,7.89,7.93,7.89,7.93,7.93,7.85,7.93,7.85,7.93,7.85,7.93,7.89,7.89,7.89,7.89,7.93,7.89,7.93,7.89,7.93,7.89,7.93,7.89,7.89,7.89,7.93,7.93,7.93,7.89,7.93,7.89,7.89,7.93,7.89,7.93,7.89,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.98,7.98,7.93,7.93,7.93,7.93,7.93,7.98,7.98,7.93,7.93,7.98,7.93,7.98,7.93,7.93,7.93,7.93,7.89,7.98,7.93,7.93,7.98,7.89,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.98,7.98,7.98,7.93,7.98,7.93,7.98,7.93,7.93,7.93,7.98,7.89,7.93,7.93,7.93,7.98,7.89,7.93,7.93,7.98,7.98,7.98,7.93,7.93,7.89,7.93,7.93,7.89,7.93,7.93,7.98,7.93,7.89,7.98,7.89,7.93,7.93,7.98,7.93,7.93,7.93,7.89,7.93,7.89,7.93,7.93,7.93,7.89,7.93,7.89,7.93,7.93,7.89,7.93,7.89,7.89,7.93,7.89,7.85,7.93,7.93,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.93,7.89,7.89,7.89,7.85,7.85,7.89,7.85,7.89,7.85,7.89,7.89,7.85,7.89,7.89,7.85,7.89,7.85,7.85,7.85,7.85,7.85,7.85,7.85,7.85,7.81,7.85,7.89,7.85,7.85,7.89,7.81,7.85,7.85,7.85,7.85,7.81,7.85,7.85,7.81,7.85,7.85,7.81,7.85,7.85,7.81,7.85,7.85,7.81,7.85,7.85,7.85,7.85,7.85,7.85,7.85,7.85,7.85,7.85,7.89,7.85,7.89,7.81,7.89,7.85,7.89,7.89,7.85,7.85,7.81,7.89,7.85,7.85,7.85,7.89,7.89,7.85,7.89,7.89,7.89,7.85,7.85,7.89,7.93,7.93,7.85,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.89,7.93,7.89,7.93,7.93,7.89,7.89,7.93,7.93,7.93,7.93,7.89,7.89,7.89,7.93,7.89,7.93,7.89,7.93,7.98,7.93,7.93,7.89,7.89,7.89,7.89,7.89,7.93,7.89,7.93,7.93,7.98,7.93,7.93,7.98,7.98,7.89,7.93,7.93,7.93,7.98,7.89,7.93,7.93,7.93,7.93,7.93,7.89,7.89,7.93,7.89,7.93,7.93,7.93,7.93,7.98,7.93,7.89,7.93,7.93,7.98,7.93,7.93,7.98,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.98,7.89,7.98,7.93,7.89,7.89,7.93,7.89,7.93,7.89,7.93,7.93,7.93,7.98,7.93,7.93,7.93,7.98,7.89,7.93,7.89,7.98,7.93,7.93,7.98,7.93,7.93,7.93,7.93,7.89,7.89,7.93,7.89,7.93,7.89,7.93,7.93,7.89,7.89,7.93,7.93,7.89,7.93,7.93,7.93,7.93,7.93,7.93,7.89,7.93,7.89,7.89,7.93,7.93,7.89,7.93,7.85,7.93,7.93,7.93,7.89,7.98,7.93,7.98,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.89,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.89,7.98,7.98,7.98,7.93,7.98,7.93,7.98,7.93,7.89,7.93,7.93,7.93,7.98,7.93,7.93,7.93,7.93,7.93,7.93,7.98,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.93,7.98,7.93,7.93,7.93,7.93,7.98,7.98,7.98,7.89,7.89,7.98,7.93,7.93,7.98,7.93,7.89,7.98,7.98,7.98,7.93,7.93,7.93,7.98,7.98,7.93,7.98,7.98,7.93,7.98,7.93,7.98,7.93,7.93,7.93,7.98,7.98,7.98,7.93,7.98,7.98,7.98,8.02,7.98,8.02,7.98,8.02,7.98,7.98,7.98,7.93,7.98,7.98,7.98,7.93,7.98,7.98,8.02,7.98,7.98,7.98,7.98,8.02,7.93,7.98,8.02,7.98,8.02,8.02,7.98,7.98,7.98,8.02,8.02,7.98,7.98,8.02,8.02,7.98,8.06,8.02,8.02,8.02,7.98,8.02,7.98,8.02,7.98,7.98,8.02,8.02,8.02,8.02,7.98,8.02,8.02,7.98,8.02,8.02,7.98,8.02,7.98,8.02,7.98,8.02,8.02,7.98,8.02,8.02,8.02,7.98,8.06,8.06,8.02,7.98,8.02,8.06,8.06,8.02,8.02,8.02,8.02,8.02,8.02,8.06,8.06,8.02,8.06,8.02,8.06,8.06,8.06,8.02,8.02,8.06,8.06,8.06,8.02,8.06,8.06,8.06,8.02,8.06,8.06,8.06,8.06,8.11,8.02,8.06,8.06,8.06,8.06,8.11,8.06,8.06,8.06,8.06,8.11,8.06,8.06,8.06,8.11,8.06,8.11,8.11,8.11,8.06,8.02,8.11,8.06,8.06,8.11,8.06,8.06,8.06,8.06,8.15,8.11,8.11,8.11,8.11,8.06,8.11,8.11,8.11,8.11,8.11,8.11,8.11,8.06,8.11,8.11,8.11,8.11,8.11,8.15,8.15,8.15,8.11,8.11,8.11,8.11,8.11,8.11,8.15,8.15,8.11,8.15,8.15,8.11,8.19,8.15,8.15,8.11,8.15,8.15,8.19,8.15,8.11,8.15,8.11,8.15,8.11,8.15,8.15,8.15,8.15,8.19,8.19,8.15,8.15,8.15,8.15,8.15,8.11,8.23,8.19,8.15,8.15,8.19,8.15,8.15,8.19,8.23,8.19,8.19,8.15,8.19,8.19,8.15,8.15,8.15,8.15,8.19,8.19,8.19,8.19,8.15,8.19,8.19,8.15,8.19,8.23,8.23,8.19,8.19,8.19,8.19,8.23,8.19,8.19,8.19,8.19,8.19,8.19,8.23,8.19,8.15,8.19,8.19,8.19,8.19,8.19,8.19,8.23,8.19,8.23,8.23,8.19,8.23,8.23,8.28,8.19,8.23,8.23,8.23,8.23,8.19,8.23,8.23,8.28,8.19,8.23,8.23,8.23,8.28,8.28,8.23,8.23,8.28,8.28,8.23,8.23,8.23,8.32,8.28,8.28,8.28,8.28,8.28,8.28,8.32,8.23,8.28,8.23,8.28,8.28,8.28,8.28,8.28,8.32,8.28,8.28,8.28,8.32,8.28,8.32,8.32,8.32,8.32,8.36,8.32,8.32,8.28,8.28,8.36,8.32,8.32,8.32,8.32,8.28,8.32,8.32,8.32,8.28,8.32,8.36,8.28,8.32,8.32,8.32,8.32,8.36,8.32,8.32,8.32,8.36,8.36,8.36,8.36,8.36,8.36,8.36,8.36,8.36,8.36,8.41,8.36,8.36,8.36,8.36,8.36,8.36,8.36,8.41,8.41,8.41,8.36,8.41,8.41,8.41,8.41,8.41,8.41,8.41,8.36,8.41,8.41,8.41,8.45,8.41,8.41,8.41,8.41,8.45,8.41,8.41,8.41,8.41,8.36,8.45,8.45,8.45,8.41,8.45,8.41,8.41,8.41,8.45,8.45,8.45,8.45,8.41,8.45,8.41,8.41,8.45,8.45,8.45,8.45,8.45,8.49,8.49,8.45,8.41,8.45,8.45,8.45,8.49,8.41,8.49,8.45,8.49,8.49,8.49,8.45,8.49,8.49,8.45,8.49,8.45,8.49,8.49,8.53,8.53,8.49,8.45,8.45,8.53,8.49,8.49,8.49,8.49,8.53,8.49,8.49,8.49,8.49,8.49,8.49,8.49,8.53,8.49,8.53,8.49,8.53,8.58,8.53,8.58,8.53,8.53,8.53,8.58,8.53,8.53,8.53,8.58,8.58,8.58,8.53,8.58,8.53,8.58,8.62,8.58,8.53,8.53,8.58,8.58,8.58,8.62,8.58,8.58,8.58,8.58,8.62,8.58,8.62,8.62,8.58,8.58,8.62,8.58,8.58,8.58,8.62,8.62,8.66,8.62,8.62,8.58,8.62,8.66,8.62,8.66,8.62,8.66,8.62,8.66,8.66,8.66,8.58,8.66,8.71,8.66,8.62,8.71,8.62,8.66,8.66,8.66,8.66,8.66,8.66,8.66,8.66,8.71,8.71,8.71,8.71,8.75,8.66,8.71,8.71,8.71,8.71,8.71,8.71,8.71,8.71,8.71,8.71,8.71,8.71,8.75,8.75,8.75,8.75,8.75,8.71,8.71,8.75,8.75,8.75,8.71,8.75,8.75,8.79,8.79,8.79,8.79,8.83,8.75,8.83,8.79,8.79,8.79,8.83,8.83,8.79,8.83,8.83,8.83,8.83,8.88,8.88,8.83,8.88,8.83,8.88,8.88,8.92,8.83,8.88,8.83,8.88,8.92,8.92,8.88,8.88,8.92,8.92,8.88,8.88,8.88,8.88,8.88,8.92,8.92,8.92,8.92,8.96,8.88,8.92,8.92,8.92,8.92,8.92,8.92,8.92,8.96,8.92,8.96,8.92,8.96,8.88,8.96,8.92,8.92,8.96,8.96,8.92,8.92,8.92,8.96,8.96,8.96,9.01,8.92,9.01,9.01,9.01,9.01,9.01,9.05,9.09,9.05,9.14,9.09,9.14,9.09,9.14,9.09,9.18,9.18,9.18,9.26,9.26,9.26,9.31,9.31,9.26,9.35,9.35,9.35,9.35,9.39,9.44,9.39,9.39,9.44,9.48,9.48,9.52,9.52,9.56,9.56,9.61,9.61,9.65,9.61,9.65,9.65,9.69,9.69,9.69,9.74,9.74,9.78,9.78,9.78,9.78,9.82,9.82,9.82,9.86,9.86,9.86,9.86,9.95,9.86,9.95,9.91,9.95,9.95,9.95,9.99,9.99,9.99,9.95,9.99,9.99,9.99,9.95,9.99,9.99,9.99,9.95,9.99,9.99,10.04,9.95,9.99,9.99,10.04,9.99,9.99,10.04,10.04,9.99,9.99,10.04,10.04,10.04,10.08,10.04,10.08,10.08,10.12,10.12,10.12,10.12,10.12,10.12,10.12,10.12,10.12,10.16,10.21,10.16,10.21,10.21,10.21,10.21,10.21,10.25,10.21,10.21,10.29,10.25,10.25,10.29,10.34,10.34,10.29,10.29,10.34,10.29,10.34,10.34,10.25,10.34,10.34,10.34,10.34,10.34,10.38,10.34,10.34,10.38,10.34,10.34,10.42,10.42,10.38,10.38,10.38,10.38,10.38,10.42,10.42,10.42,10.42,10.42,10.38,10.42,10.46,10.46,10.51,10.46,10.46,10.51,10.51,10.51,10.46,10.51,10.51,10.51,10.51,10.51,10.51,10.51,10.51,10.51,10.51,10.51,10.51,10.55,10.55,10.59,10.55,10.55,10.55,10.51,10.55,10.55,10.51,10.51,10.55,10.55,10.55,10.55,10.55,10.51,10.51,10.51,10.51,10.55,10.59,10.59,10.55,10.55,10.55,10.55,10.55,10.55,10.55,10.55,10.55,10.51,10.59,10.55,10.55,10.59,10.51,10.55,10.55,10.55,10.59,10.55,10.59,10.59,10.59,10.64,10.55,10.59,10.59,10.59,10.59,10.55,10.59,10.59,10.59,10.55,10.59]};
+let boxes = [], view = 'all';
+
+/* ---------- reading files ---------- */
+function toDate(v){
+  if(v instanceof Date) return v;
+  if(typeof v==='number' && v>20000 && v<80000) return new Date(Math.round((v-25569)*864e5) + new Date().getTimezoneOffset()*6e4);
+  if(typeof v==='string'){ const d = new Date(v.replace(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/, (m,a,b,c)=>`${c.length===2?'20'+c:c}-${a.padStart(2,'0')}-${b.padStart(2,'0')}`).replace(' ', 'T')); if(!isNaN(d)) return d; const d2=new Date(v); if(!isNaN(d2)) return d2; }
+  return null;
+}
+function guessType(s){ s=(s||'').toLowerCase(); return /eps|foam|polystyrene|styro/.test(s) && !/fiber|fibre|paper|pulp/.test(s) ? 'EPS' : /fiber|fibre|paper|pulp|wool|cotton/.test(s) ? 'Fiber' : 'Other'; }
+function parseWorkbook(wb, fname){
+  const sheetName = wb.SheetNames.find(n=>/^data$/i.test(n)) || wb.SheetNames[0];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, raw:true, defval:null});
+  let h = -1, tc = -1, dc = -1, fahr = false;
+  for(let i=0;i<Math.min(rows.length,30);i++){
+    const r = rows[i].map(x=>String(x??''));
+    const t = r.findIndex(x=>/°\s*[CF]|temp/i.test(x));
+    if(t>=0){ h=i; tc=t; fahr=/°\s*F/i.test(r[t]); dc = r.findIndex(x=>/date|time/i.test(x)); break; }
+  }
+  if(h<0) throw new Error('no temperature column found');
+  if(dc<0) dc = tc-1;
+  const pts = [];
+  for(let i=h+1;i<rows.length;i++){
+    const d = toDate(rows[i][dc]); let T = rows[i][tc];
+    if(typeof T==='string') T = parseFloat(T);
+    if(!d || typeof T!=='number' || isNaN(T)) continue;
+    pts.push({t:d.getTime(), T: fahr ? (T-32)*5/9 : T});
+  }
+  if(pts.length<3) throw new Error('not enough readings');
+  pts.sort((a,b)=>a.t-b.t);
+  // name: Details sheet "Name", else file name
+  let name = null;
+  const det = wb.SheetNames.find(n=>/detail/i.test(n));
+  if(det){ const dr = XLSX.utils.sheet_to_json(wb.Sheets[det], {header:1, defval:null});
+    for(const r of dr){ const i = r.findIndex(x=>String(x??'').trim()==='Name'); if(i>=0 && r[i+1]){ name = String(r[i+1]).trim(); break; } } }
+  if(!name) name = fname.replace(/\.[^.]+$/,'').replace(/[_ ]\d{4}-\d{2}-\d{2}.*$/,'').replace(/_/g,' ').trim();
+  return {name, pts};
+}
+function addBox(name, pts){
+  const type = guessType(name);
+  const used = boxes.filter(b=>b.type===type).length;
+  const color = PAL[type][used % PAL[type].length];
+  boxes.push({id:Math.random().toString(36).slice(2), name, type, color, pts, start: pts[0].t,
+              pred: type==='EPS' ? 13 : type==='Fiber' ? 12 : null});
+}
+async function readFiles(files){
+  const msgs = [];
+  for(const f of files){
+    try{
+      const buf = await f.arrayBuffer();
+      const wb = XLSX.read(buf, {type:'array', cellDates:true});
+      const {name, pts} = parseWorkbook(wb, f.name);
+      addBox(name, pts); msgs.push(`✓ ${name}: ${pts.length} readings`);
+    }catch(e){ msgs.push(`✗ ${f.name}: ${e.message}`); }
+  }
+  $('d-msg').textContent = msgs.join('   ·   ');
+  render();
+}
+$('d-file').addEventListener('change', e=>{ readFiles([...e.target.files]); e.target.value=''; });
+const drop = $('d-drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e=>readFiles([...e.dataTransfer.files]));
+$('d-example').addEventListener('click', ()=>{
+  const t0 = new Date(EXAMPLE.start).getTime();
+  addBox(EXAMPLE.name, EXAMPLE.temps.map((T,i)=>({t:t0+i*EXAMPLE.step*1000, T})));
+  $('d-msg').textContent = '✓ Loaded the class fiber box (Dec 2–3, 2026).'; render();
+});
+$('d-clear').addEventListener('click', ()=>{ boxes=[]; view='all'; $('d-msg').textContent=''; render(); });
+['d-up','d-lo'].forEach(i=>$(i).addEventListener('input', render));
+
+/* ---------- analysis ---------- */
+function analyse(b){
+  const UP = +$('d-up').value, LO = +$('d-lo').value;
+  const p = b.pts.filter(x=>x.t>=b.start);
+  const r = {UP, LO, p};
+  if(!p.length){ r.status='No readings after pack-out'; r.state='warn'; return r; }
+  const iin = p.findIndex(x=>x.T<=UP);
+  const iout = iin<0 ? -1 : p.findIndex((x,i)=>i>iin && x.T>UP);
+  const H = t => (t-b.start)/36e5;
+  r.min = Math.min(...p.map(x=>x.T)); r.max = Math.max(...p.map(x=>x.T)); r.span = H(p[p.length-1].t);
+  r.tin = iin>=0 ? H(p[iin].t) : null;
+  r.tout = iout>=0 ? H(p[iout].t) : null;
+  r.actual = r.tout;
+  r.inRange = r.tin==null ? null : (r.tout ?? r.span) - r.tin;
+  r.diff = (r.actual!=null && b.pred) ? (r.actual-b.pred)/b.pred : null;
+  if(iin<0){ r.status='Never cooled to '+UP+' °C'; r.state='bad'; }
+  else if(r.min<LO){ r.status='Too cold: went below '+LO+' °C'; r.state='cold'; }
+  else if(iout<0){ r.status='Still in range at the end'; r.state='good'; }
+  else { r.status='Out of range at '+f1(r.tout)+' h'; r.state='bad'; }
+  return r;
+}
+
+/* ---------- drawing ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function chart(svg, tip, list, single){
+  const W=900, Hh=420, m={l:56,r:18,t:18,b:46};
+  const all = list.map(b=>({b, a:analyse(b)})).filter(o=>o.a.p.length);
+  const UP = +$('d-up').value, LO = +$('d-lo').value;
+  const xmax = Math.max(4, Math.ceil(Math.max(...all.map(o=>o.a.span))/4)*4);
+  const ymin = Math.min(0, Math.floor(Math.min(...all.map(o=>o.a.min))/5)*5);
+  const ymax = Math.max(25, Math.ceil(Math.max(...all.map(o=>o.a.max))/5)*5);
+  const X = h => m.l + h/xmax*(W-m.l-m.r), Y = T => m.t + (ymax-T)/(ymax-ymin)*(Hh-m.t-m.b);
+  const xstep = xmax<=24 ? 2 : xmax<=48 ? 4 : xmax<=96 ? 8 : 12;
+  let s = `<rect x="${m.l}" y="${Y(UP)}" width="${W-m.l-m.r}" height="${Y(LO)-Y(UP)}" fill="${css('--cold-soft')}"/>`;
+  for(let T=ymin;T<=ymax;T+=5) s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(T)}" y2="${Y(T)}" stroke="${css('--line')}"/><text x="${m.l-8}" y="${Y(T)+4}" text-anchor="end" font-size="13" fill="${css('--muted')}">${T}</text>`;
+  for(let h=0;h<=xmax;h+=xstep) s += `<text x="${X(h)}" y="${Hh-m.b+20}" text-anchor="middle" font-size="13" fill="${css('--muted')}">${h}</text>`;
+  s += `<text x="${(m.l+W-m.r)/2}" y="${Hh-6}" text-anchor="middle" font-size="13" fill="${css('--muted')}">Hours after pack-out</text>`;
+  s += `<text transform="translate(16 ${(m.t+Hh-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="${css('--muted')}">Temperature (°C)</text>`;
+  [[UP,'8'],[LO,'2']].forEach(([T])=> s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(T)}" y2="${Y(T)}" stroke="${css('--cold')}" stroke-dasharray="6 5" stroke-width="1.5"/><text x="${W-m.r-4}" y="${Y(T)-6}" text-anchor="end" font-size="12" font-weight="700" fill="${css('--cold')}">${T} °C</text>`);
+  all.forEach(({b,a})=>{
+    const step = Math.max(1, Math.floor(a.p.length/1200));
+    const d = a.p.filter((_,i)=>i%step===0||i===a.p.length-1).map((x,i)=>(i?'L':'M')+X((x.t-b.start)/36e5).toFixed(1)+' '+Y(x.T).toFixed(1)).join('');
+    s += `<path d="${d}" fill="none" stroke="${b.color}" stroke-width="${single?3:2.5}" stroke-linejoin="round"/>`;
+    if(single){
+      if(a.tin!=null && a.tout!=null){
+        const yb = Y(Math.min(ymax-2, UP+6));
+        s += `<line x1="${X(a.tin)}" x2="${X(a.tout)}" y1="${yb}" y2="${yb}" stroke="${css('--maroon')}" stroke-width="2.5"/>
+              <line x1="${X(a.tin)}" x2="${X(a.tin)}" y1="${yb}" y2="${Y(UP)}" stroke="${css('--maroon')}" stroke-dasharray="4 4"/>
+              <line x1="${X(a.tout)}" x2="${X(a.tout)}" y1="${yb}" y2="${Y(UP)}" stroke="${css('--maroon')}" stroke-dasharray="4 4"/>
+              <text x="${(X(a.tin)+X(a.tout))/2}" y="${yb-10}" text-anchor="middle" font-size="15" font-weight="700" fill="${css('--maroon')}">In range ${f1(a.inRange)} h</text>`;
+      }
+      [[a.tin,'1',css('--maroon')],[a.tout,'2',css('--orange')]].forEach(([t,n,c])=>{ if(t==null) return;
+        s += `<circle cx="${X(t)}" cy="${Y(UP)}" r="12" fill="${c}"/><text x="${X(t)}" y="${Y(UP)+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${n}</text>`; });
+    }
+  });
+  s += `<line id="${svg.id}-x" y1="${m.t}" y2="${Hh-m.b}" stroke="${css('--muted')}" stroke-width="1" visibility="hidden"/>`;
+  svg.innerHTML = s;
+  // hover
+  svg.onmousemove = e=>{
+    const r = svg.getBoundingClientRect(), sx = (e.clientX-r.left)/r.width*W;
+    const h = (sx-m.l)/(W-m.l-m.r)*xmax;
+    const ln = $(svg.id+'-x');
+    if(h<0||h>xmax){ tip.hidden=true; ln.setAttribute('visibility','hidden'); return; }
+    ln.setAttribute('x1',sx); ln.setAttribute('x2',sx); ln.setAttribute('visibility','visible');
+    const lines = all.map(({b,a})=>{ const tt=b.start+h*36e5; let best=null,bd=1e15; for(const x of a.p){ const dd=Math.abs(x.t-tt); if(dd<bd){bd=dd;best=x;} if(x.t>tt) break; }
+      return best && bd<36e5 ? `<div><i style="background:${b.color}"></i>${b.name}: <b>${f1(best.T)} °C</b></div>` : ''; }).join('');
+    tip.innerHTML = `<div><b>${f1(h)} h</b></div>`+lines; tip.hidden=false;
+    tip.style.left = (e.clientX-r.left)+'px'; tip.style.top = (e.clientY-r.top)+'px';
+  };
+  svg.onmouseleave = ()=>{ tip.hidden=true; const ln=$(svg.id+'-x'); if(ln) ln.setAttribute('visibility','hidden'); };
+}
+function bars(){
+  const W=420, Hh=420, m={l:40,r:10,t:24,b:46};
+  const all = boxes.map(b=>({b,a:analyse(b)}));
+  const vmax = Math.max(4, ...all.map(o=>Math.max(o.b.pred||0, o.a.actual||0)));
+  const ymax = Math.ceil(vmax/4)*4;
+  const Y = v => m.t + (1-v/ymax)*(Hh-m.t-m.b);
+  const gw = (W-m.l-m.r)/Math.max(1,all.length), bw = Math.min(46, gw*0.32);
+  let s='';
+  for(let v=0;v<=ymax;v+=ymax/4) s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${css('--muted')}">${v}</text>`;
+  all.forEach(({b,a},i)=>{
+    const cx = m.l + gw*(i+.5);
+    if(b.pred){ s += `<rect x="${cx-bw-2}" y="${Y(b.pred)}" width="${bw}" height="${Y(0)-Y(b.pred)}" rx="4" fill="${css('--line')}"/><text x="${cx-bw/2-2}" y="${Y(b.pred)-6}" text-anchor="middle" font-size="13" fill="${css('--muted')}">${f1(b.pred)}</text>`; }
+    if(a.actual!=null){ s += `<rect x="${cx+2}" y="${Y(a.actual)}" width="${bw}" height="${Y(0)-Y(a.actual)}" rx="4" fill="${css('--maroon')}"/><text x="${cx+bw/2+2}" y="${Y(a.actual)-6}" text-anchor="middle" font-size="13" font-weight="700" fill="${css('--maroon')}">${f1(a.actual)}</text>`; }
+    else { s += `<text x="${cx+bw/2+2}" y="${Y(0)-8}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${a.tin!=null&&a.tout==null?'still in':'–'}</text>`; }
+    s += `<text x="${cx}" y="${Hh-m.b+20}" text-anchor="middle" font-size="13" font-weight="600" fill="${b.color}">${b.name.length>14?b.name.slice(0,13)+'…':b.name}</text>`;
+  });
+  s += `<text transform="translate(12 ${(m.t+Hh-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="${css('--muted')}">Hours to ${$('d-up').value} °C</text>`;
+  $('d-bars').innerHTML = s;
+}
+const STATE = {good:'--good', bad:'--bad', warn:'--warn', cold:'--cold'};
+function cards(){
+  $('d-cards').innerHTML = boxes.map(b=>{ const a = analyse(b);
+    const big = a.actual!=null ? `${f1(a.actual)}<small>h</small>` : a.tin!=null ? `&gt;${f1(a.span)}<small>h</small>` : '–';
+    const dcol = a.diff==null ? css('--muted') : Math.abs(a.diff)<=0.2 ? css('--good') : css('--bad');
+    return `<div class="card" data-go="${b.id}"><div class="hd" style="background:${b.color}">${b.name}</div><div class="bd">
+      <div class="k">Time until the bottle passed ${a.UP} °C</div><div class="v">${big}</div>
+      <div class="row"><span>Predicted <b>${b.pred?f1(b.pred)+' h':'–'}</b></span><span>Difference <b style="color:${dcol}">${a.diff==null?'–':(a.diff>=0?'+':'')+Math.round(a.diff*100)+'%'}</b></span></div>
+      <div class="row"><span>In range <b>${a.inRange==null?'–':f1(a.inRange)+' h'}</b></span><span>Lowest <b>${a.min==null?'–':f1(a.min)+' °C'}</b></span></div>
+      <span class="pill" style="background:${css(STATE[a.state])}">${a.status}</span></div></div>`; }).join('');
+  document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>{ view=c.dataset.go; render(); });
+}
+const pad = n=>String(n).padStart(2,'0');
+const toLocal = t=>{ const d=new Date(t); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function one(b){
+  const a = analyse(b);
+  $('o-title').textContent = b.name+': bottle temperature';
+  if(document.activeElement!==$('o-name')) $('o-name').value = b.name;
+  if(document.activeElement!==$('o-pred')) $('o-pred').value = b.pred ?? '';
+  if(document.activeElement!==$('o-start')) $('o-start').value = toLocal(b.start);
+  chart($('o-chart'), $('o-tip'), [b], true);
+  const fmtT = h => h==null ? '–' : new Date(b.start+h*36e5).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const rows = [
+    ['Readings', b.pts.length.toLocaleString()],
+    ['Pack-out (clock start)', new Date(b.start).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})],
+    ['1 · Cooled into range', a.tin==null?'never':`${fmtT(a.tin)} (${f1(a.tin)} h)`],
+    ['2 · First reading above '+a.UP+' °C', a.tout==null?'not reached':`${fmtT(a.tout)} (${f1(a.tout)} h)`],
+    ['Time until it passed '+a.UP+' °C', a.actual==null?'–':f1(a.actual)+' h'],
+    ['Time in range', a.inRange==null?'–':f1(a.inRange)+' h'],
+    ['Predicted', b.pred?f1(b.pred)+' h':'–'],
+    ['Difference', a.diff==null?'–':(a.diff>=0?'+':'')+Math.round(a.diff*100)+'%'],
+    ['Lowest / highest', a.min==null?'–':`${f1(a.min)} / ${f1(a.max)} °C`],
+  ];
+  $('o-stats').innerHTML = rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('') +
+    `<span class="pill" style="background:${css(STATE[a.state])}">${a.status}</span>`;
+}
+function cur(){ return boxes.find(b=>b.id===view); }
+$('o-name').addEventListener('input', e=>{ const b=cur(); if(b){ b.name=e.target.value||'Box'; render(); } });
+$('o-pred').addEventListener('input', e=>{ const b=cur(); if(b){ b.pred = e.target.value==='' ? null : +e.target.value; render(); } });
+$('o-start').addEventListener('change', e=>{ const b=cur(); if(b){ const t=new Date(e.target.value).getTime(); if(!isNaN(t)) b.start=t; render(); } });
+$('o-remove').addEventListener('click', ()=>{ boxes = boxes.filter(b=>b.id!==view); view='all'; render(); });
+
+function render(){
+  $('d-out').hidden = !boxes.length; $('d-clear').hidden = !boxes.length;
+  if(!boxes.length) return;
+  if(view!=='all' && !cur()) view='all';
+  $('d-tabs').innerHTML = `<button role="tab" data-v="all" aria-selected="${view==='all'}">All boxes</button>` +
+    boxes.map(b=>`<button role="tab" data-v="${b.id}" aria-selected="${view===b.id}"><i style="background:${b.color}"></i>${b.name}</button>`).join('');
+  document.querySelectorAll('#d-tabs button').forEach(t=>t.onclick=()=>{ view=t.dataset.v; render(); });
+  $('d-all').hidden = view!=='all'; $('d-one').hidden = view==='all';
+  if(view==='all'){ cards(); chart($('d-chart'), $('d-tip'), boxes, false); bars(); }
+  else one(cur());
+}
+})();
 </script>
 
 </body>
